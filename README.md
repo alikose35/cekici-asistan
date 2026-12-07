@@ -9,6 +9,7 @@ Motosiklet taşıma işi için küçük bir Android uygulaması. Rehberde kayıt
 
 ## Kurulum (telefonda)
 
+0. Samsung **Otomatik Engelleyici** açıksa Play Store dışından uygulama kurulamaz (USB ile kurulum ve uygulamanın kendini güncellemesi de engellenir): **Ayarlar → Güvenlik ve gizlilik → Otomatik Engelleyici** → kapalı.
 1. Telefonun tarayıcısında bu sayfanın **Releases** bölümünü açın: <https://github.com/alikose35/cekici-asistan/releases/latest>
 2. `cekici-asistan-vX.Y.Z.apk` dosyasını indirin ve açın.
 3. "Bilinmeyen uygulamaları yükle" izni istenirse tarayıcıya (veya Dosyalarım'a) izin verin, sonra **Yükle**'ye basın.
@@ -27,6 +28,10 @@ Yeni sürüm çıkınca telefona "Yeni sürüm var" bildirimi gelir (uygulama g�
 İlk güncellemede Android "Bu kaynaktan yüklemeye izin ver" isteyebilir; Çekici Asistan için açın.
 
 Uygulamanın ana ekranındaki **Güncellemeleri kontrol et** ile elle de bakabilirsiniz.
+
+Güncelleme "engellendi" derse Otomatik Engelleyici tekrar açılmış olabilir (Kurulum, adım 0).
+
+Ayarlar, şablonlar ve "bir daha sorma" listesi sadece bu telefonda durur, buluta yedeklenmez. Telefon değişirse şablonları yeniden yazmanız gerekir.
 
 ## Geliştirici notları
 

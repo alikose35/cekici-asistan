@@ -81,6 +81,13 @@ class PopupActivity : ComponentActivity() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        // Popup ekranda: bekleyen numaralar duyurulmuş sayılır, PopupLauncher'ın gecikmeli kontrolü ses çıkarmaz.
+        val ctx = applicationContext
+        appScope.launch { PendingNotifier.markSeen(ctx.appStore.data.first().pending.map { it.number }.toSet()) }
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)

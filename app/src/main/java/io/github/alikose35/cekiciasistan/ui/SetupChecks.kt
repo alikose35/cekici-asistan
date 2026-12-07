@@ -15,6 +15,18 @@ enum class CheckId { PHONE_PERMS, CONTACTS, NOTIFICATIONS, OVERLAY, BATTERY, WHA
 /** [blocking] false olan kontroller (güncelleme izni) "Çalışıyor" durumunu etkilemez. */
 data class SetupCheck(val id: CheckId, val ok: Boolean, val blocking: Boolean)
 
+/** Durum kartında her eksik ayarın altında görünen sade açıklama: bu izin ne işe yarıyor. */
+fun checkWhy(id: CheckId): String = when (id) {
+    CheckId.PHONE_PERMS -> "Aramanın bittiğini ve numarayı görmek için. Android buna \"telefon aramalarını yönetme\" der; uygulama arama yapmaz, sadece bakar."
+    CheckId.CONTACTS -> "Rehberdeki arkadaşlarınıza popup çıkmasın diye. Rehber okunamazsa kimse için popup çıkmaz."
+    CheckId.NOTIFICATIONS -> "Telefon kilitliyken bekleyen aramaları bildirimde göstermek için."
+    CheckId.OVERLAY -> "Arama bitince popup'ın ekrana kendiliğinden çıkabilmesi için."
+    CheckId.BATTERY -> "Samsung'un pil tasarrufu uygulamayı uyutmasın, aramaları kaçırmasın diye."
+    CheckId.WHATSAPP -> "Mesajlar WhatsApp'ta açılır; WhatsApp veya WhatsApp Business kurulu olmalı."
+    CheckId.SERVICE -> "Aramaları arka planda takip eden kısım. Kapalıysa popup çıkmaz."
+    CheckId.INSTALL_SOURCES -> "Yeni sürümü uygulamanın kendisinin kurabilmesi için. Sadece güncellemede gerekir."
+}
+
 object SetupChecks {
     fun overallOk(checks: List<SetupCheck>): Boolean = checks.filter { it.blocking }.all { it.ok }
 

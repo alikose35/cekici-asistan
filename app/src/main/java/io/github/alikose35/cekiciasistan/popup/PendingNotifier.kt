@@ -11,6 +11,7 @@ import androidx.core.content.ContextCompat
 import io.github.alikose35.cekiciasistan.R
 import io.github.alikose35.cekiciasistan.core.AppState
 import io.github.alikose35.cekiciasistan.core.PhoneNumbers
+import io.github.alikose35.cekiciasistan.core.notificationRing
 import io.github.alikose35.cekiciasistan.notify.Channels
 
 /** Bekleyen aramaları bildirim çubuğunda gösterir (telefon kilitliyken popup yerine). */
@@ -18,14 +19,22 @@ object PendingNotifier {
     const val NOTIFICATION_ID = 1001
     private const val FLAGS = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
 
-    @Volatile private var lastNumbers: Set<String> = emptySet()
+    /** Ali'ye sesle ya da ekrandaki popup'la duyurulmuş numaralar (bkz. [notificationRing]). */
+    private var announced: Set<String> = emptySet()
 
-    /** [alert] false ise ses/titreşim yok (popup zaten ekrandaysa). Yeni numara yoksa da sessizdir. */
+    /** Popup ekranda göründü: bu numaralar için artık ses çıkmaz. */
+    @Synchronized
+    fun markSeen(numbers: Set<String>) {
+        announced = announced + numbers
+    }
+
+    /** [alert] false ise ses/titreşim yok (popup açılmaya çalışılıyor). Duyurulmamış numara yoksa da sessizdir. */
+    @Synchronized
     fun update(context: Context, state: AppState, alert: Boolean = true) {
         val nm = NotificationManagerCompat.from(context)
         val numbers = state.pending.map { it.number }.toSet()
-        val hasNew = (numbers - lastNumbers).isNotEmpty()
-        lastNumbers = numbers
+        val (ring, nowAnnounced) = notificationRing(numbers, announced, alert)
+        announced = nowAnnounced
         if (state.pending.isEmpty()) {
             nm.cancel(NOTIFICATION_ID)
             return
@@ -37,7 +46,7 @@ object PendingNotifier {
             .setSmallIcon(R.drawable.ic_stat_notify)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setContentIntent(openPopup)
-            .setSilent(!(alert && hasNew))
+            .setSilent(!ring)
 
         if (state.pending.size == 1) {
             val p = state.pending.first()

@@ -10,6 +10,7 @@ import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.database.ContentObserver
+import android.media.AudioManager
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
@@ -25,17 +26,17 @@ import io.github.alikose35.cekiciasistan.LOG_TAG
 import io.github.alikose35.cekiciasistan.R
 import io.github.alikose35.cekiciasistan.core.AppState
 import io.github.alikose35.cekiciasistan.core.addPending
+import io.github.alikose35.cekiciasistan.core.callActive
 import io.github.alikose35.cekiciasistan.core.decidePopup
 import io.github.alikose35.cekiciasistan.core.expirePending
+import io.github.alikose35.cekiciasistan.core.guardedScope
 import io.github.alikose35.cekiciasistan.core.selectNewEntries
 import io.github.alikose35.cekiciasistan.data.appStore
 import io.github.alikose35.cekiciasistan.data.edit
 import io.github.alikose35.cekiciasistan.notify.Channels
 import io.github.alikose35.cekiciasistan.popup.PopupLauncher
 import io.github.alikose35.cekiciasistan.ui.MainActivity
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -47,7 +48,7 @@ import kotlinx.coroutines.sync.withLock
  * arama bitince / kilit açılınca popup'ı tetikler.
  */
 class CallWatcherService : Service() {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val scope = guardedScope(Dispatchers.Default) { Log.e(LOG_TAG, "servis işi hata verdi", it) }
     private val mutex = Mutex()
     private var observer: ContentObserver? = null
     private var callback: TelephonyCallback? = null
@@ -89,7 +90,7 @@ class CallWatcherService : Service() {
             .setSmallIcon(R.drawable.ic_stat_notify)
             .setContentTitle("Çekici Asistan çalışıyor")
             .setOngoing(true)
-            .setPriority(NotificationCompat.PRIORITY_MIN)
+            .setPriority(NotificationCompat.PRIORITY_LOW)
             .setContentIntent(open)
             .build()
         return try {
@@ -135,7 +136,9 @@ class CallWatcherService : Service() {
                 addAction(Intent.ACTION_USER_PRESENT)
                 addAction(Intent.ACTION_SCREEN_ON)
             }
-            ContextCompat.registerReceiver(this, r, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+            // USER_PRESENT'i SystemUI gönderir; NOT_EXPORTED alıcıya ulaşmaz. İki eylem de korumalı sistem yayını,
+            // başka uygulama taklit edemez.
+            ContextCompat.registerReceiver(this, r, filter, ContextCompat.RECEIVER_EXPORTED)
             receiver = r
         }
     }
@@ -176,8 +179,12 @@ class CallWatcherService : Service() {
     }
 
     private fun refreshWith(state: AppState) {
-        val inCall = granted(Manifest.permission.READ_PHONE_STATE) &&
-            getSystemService(TelecomManager::class.java).isInCall
+        val phoneState = granted(Manifest.permission.READ_PHONE_STATE)
+        val inCall = callActive(
+            phoneStateGranted = phoneState,
+            telecomInCall = phoneState && getSystemService(TelecomManager::class.java).isInCall,
+            audioMode = getSystemService(AudioManager::class.java).mode,
+        )
         PopupLauncher.refresh(this, state, callIdle = !inCall)
     }
 

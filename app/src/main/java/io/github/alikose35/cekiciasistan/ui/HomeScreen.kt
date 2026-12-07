@@ -271,10 +271,10 @@ private fun StatusCard(checks: List<SetupCheck>, state: AppState, onFix: (CheckI
             Text(if (ok) "Çalışıyor ✅" else "Eksik ayarlar var", style = MaterialTheme.typography.titleMedium)
             checks.filter { !it.ok }.forEach { c ->
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        checkTitle(c.id) + if (c.blocking) "" else " (isteğe bağlı)",
-                        Modifier.weight(1f),
-                    )
+                    Column(Modifier.weight(1f)) {
+                        Text(checkTitle(c.id) + if (c.blocking) "" else " (isteğe bağlı)")
+                        Text(checkWhy(c.id), style = MaterialTheme.typography.bodySmall)
+                    }
                     TextButton(onClick = { onFix(c.id) }) { Text("Düzelt") }
                 }
             }

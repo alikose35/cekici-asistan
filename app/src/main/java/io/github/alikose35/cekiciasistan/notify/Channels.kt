@@ -13,7 +13,7 @@ object Channels {
         val nm = context.getSystemService(NotificationManager::class.java)
         nm.createNotificationChannels(
             listOf(
-                NotificationChannel(SERVICE, "Arka plan servisi", NotificationManager.IMPORTANCE_MIN).apply {
+                NotificationChannel(SERVICE, "Arka plan servisi", NotificationManager.IMPORTANCE_LOW).apply {
                     description = "Çekici Asistan'ın çalıştığını gösteren sessiz bildirim"
                     setShowBadge(false)
                 },
