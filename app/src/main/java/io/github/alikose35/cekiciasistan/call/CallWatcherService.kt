@@ -127,6 +127,7 @@ class CallWatcherService : Service() {
         if (receiver == null) {
             val r = object : BroadcastReceiver() {
                 override fun onReceive(context: Context, intent: Intent) {
+                    if (intent.action == Intent.ACTION_USER_PRESENT) PopupLauncher.markDue()
                     scope.launch { refresh() }
                 }
             }
@@ -160,7 +161,10 @@ class CallWatcherService : Service() {
                     "id=${e.id} tür=${e.type} no=…${e.rawNumber?.takeLast(2)} kişi=${contacts[e.id]} " +
                         "karar=${if (decision != null) "eklendi" else "atlandı"}",
                 )
-                if (decision != null) s = s.addPending(decision)
+                if (decision != null) {
+                    s = s.addPending(decision)
+                    PopupLauncher.markDue()
+                }
             }
             s.copy(lastHandledCallId = cursor).expirePending(now)
         }

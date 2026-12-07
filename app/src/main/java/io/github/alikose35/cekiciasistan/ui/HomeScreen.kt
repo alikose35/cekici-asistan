@@ -20,6 +20,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -37,6 +38,15 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.alikose35.cekiciasistan.BuildConfig
+import io.github.alikose35.cekiciasistan.appScope
+import io.github.alikose35.cekiciasistan.core.CallKind
+import io.github.alikose35.cekiciasistan.core.PendingCall
+import io.github.alikose35.cekiciasistan.core.addPending
+import io.github.alikose35.cekiciasistan.data.appStore
+import io.github.alikose35.cekiciasistan.data.edit
+import io.github.alikose35.cekiciasistan.popup.PopupActivity
+import io.github.alikose35.cekiciasistan.popup.PopupLauncher
+import kotlinx.coroutines.launch
 import io.github.alikose35.cekiciasistan.call.CallWatcherService
 import io.github.alikose35.cekiciasistan.call.ServiceStatus
 import io.github.alikose35.cekiciasistan.core.AppState
@@ -139,6 +149,12 @@ fun HomeScreen(
             }
         }
 
+        OutlinedButton(onClick = { context.startActivity(PopupActivity.demoIntent(context)) }, Modifier.fillMaxWidth()) {
+            Text("Popup'ı dene")
+        }
+
+        if (BuildConfig.DEBUG) DebugTools(onEdit)
+
         Text("Sürüm ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.bodySmall)
     }
 
@@ -153,6 +169,31 @@ fun HomeScreen(
             },
             dismissButton = { TextButton(onClick = { help = null }) { Text("Kapat") } },
         )
+    }
+}
+
+/** Sadece geliştirme sürümünde: cihazda deneme kolaylığı. */
+@Composable
+private fun DebugTools(onEdit: ((AppState) -> AppState) -> Unit) {
+    val context = LocalContext.current
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp)) {
+            Text("Geliştirici araçları", style = MaterialTheme.typography.titleSmall)
+            TextButton(onClick = {
+                val app = context.applicationContext
+                appScope.launch {
+                    val now = System.currentTimeMillis()
+                    val st = app.appStore.edit {
+                        it.addPending(PendingCall("905320000001", CallKind.MISSED, now))
+                            .addPending(PendingCall("905440000002", CallKind.REJECTED, now - 5 * 60_000))
+                            .addPending(PendingCall("905050000003", CallKind.ANSWERED, now - 10 * 60_000))
+                    }
+                    PopupLauncher.markDue()
+                    PopupLauncher.refresh(app, st, callIdle = true)
+                }
+            }) { Text("3 sahte bekleyen arama ekle") }
+            TextButton(onClick = { onEdit { it.copy(lastMessagedAt = emptyMap()) } }) { Text("Son mesaj kayıtlarını temizle") }
+        }
     }
 }
 
