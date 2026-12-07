@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.alikose35.cekiciasistan.BuildConfig
+import io.github.alikose35.cekiciasistan.call.CallWatcherService
 import io.github.alikose35.cekiciasistan.call.ServiceStatus
 import io.github.alikose35.cekiciasistan.core.AppState
 import io.github.alikose35.cekiciasistan.core.WhatsApp
@@ -93,7 +94,7 @@ fun HomeScreen(
             CheckId.BATTERY -> open(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
             CheckId.INSTALL_SOURCES -> open(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES)
             CheckId.WHATSAPP -> help = Help("WhatsApp veya WhatsApp Business kurulu değil. Play Store'dan kurun.", showSettings = false)
-            CheckId.SERVICE -> help = Help("Arka plan servisi çalışmıyor. Uygulamayı kapatıp yeniden açın.", showSettings = false)
+            CheckId.SERVICE -> CallWatcherService.start(context)
         }
     }
 

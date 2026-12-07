@@ -18,6 +18,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.alikose35.cekiciasistan.call.CallWatcherService
 import io.github.alikose35.cekiciasistan.core.AppState
 import io.github.alikose35.cekiciasistan.data.appStore
 import io.github.alikose35.cekiciasistan.data.edit
@@ -29,6 +30,12 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent { CekiciTheme { AppRoot() } }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Her açılışta: servis yoksa başlar, izinler yeni verildiyse dinleyicileri ekler.
+        CallWatcherService.start(this)
     }
 }
 
