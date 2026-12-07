@@ -60,7 +60,7 @@ Popup **arama bittikten sonra** çıkar, çünkü telefon çalarken aramanın i�
 
 Popup çıkma koşulları (hepsi sağlanmalı):
 
-- Arama türü: gelen arama (cevaplanan), cevapsız arama veya Ali'nin reddettiği arama (yoldayken reddetmiş olabilir). Giden aramalarda ve Samsung'un spam filtresinin engellediği aramalarda çıkmaz.
+- Arama türü: sadece **cevaplanan** gelen arama (Ali müşteriyle konuşmuş). Cevapsız ve reddedilen aramalarda, giden aramalarda ve Samsung'un spam filtresinin engellediği aramalarda çıkmaz. (Ali'nin kararı, 2026-12-08: herkes çekici için aramıyor; ilk tasarımda cevapsız ve reddedilen aramalar da vardı.)
 - Numara gizli/bilinmeyen değil.
 - Numara bir **Türkiye cep numarası** (05xx). Sabit hatlar (0212, 0312…), kurumsal numaralar (0850, 0800, 0900, 444…) ve yabancı numaralar hiç tepki almaz: ne popup ne bildirim. (Ali'nin kararı, 2026-12-08: bankalar, kargo ve çağrı merkezleri bu numaralardan arar; sabit hatlara WhatsApp'tan mesaj da genelde gitmez.)
 - Numara rehberde kayıtlı değil.

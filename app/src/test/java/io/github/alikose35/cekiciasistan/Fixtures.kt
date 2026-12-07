@@ -12,7 +12,7 @@ const val H = 3_600_000L
 
 fun e(
     id: Long = 1,
-    type: LogType = LogType.MISSED,
+    type: LogType = LogType.INCOMING,
     number: String? = "05321234567",
     allowed: Boolean = true,
     time: Long = NOW,

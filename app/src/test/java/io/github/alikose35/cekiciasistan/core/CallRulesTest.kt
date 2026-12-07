@@ -14,9 +14,11 @@ import org.junit.Test
 
 class CallRulesTest {
     // decidePopup
-    @Test fun missedUnknown() = assertEquals(PendingCall(N, CallKind.MISSED, NOW), decidePopup(e(), false, AppState(), NOW))
-    @Test fun incomingIsAnswered() = assertEquals(CallKind.ANSWERED, decidePopup(e(type = LogType.INCOMING), false, AppState(), NOW)?.kind)
-    @Test fun rejected() = assertEquals(CallKind.REJECTED, decidePopup(e(type = LogType.REJECTED), false, AppState(), NOW)?.kind)
+    @Test fun answeredUnknown() = assertEquals(PendingCall(N, CallKind.ANSWERED, NOW), decidePopup(e(), false, AppState(), NOW))
+
+    // Ali'nin kararı (2026-12-08): herkes çekici için aramaz; sadece konuşulan aramalar sorulur.
+    @Test fun missedSkipped() = assertNull(decidePopup(e(type = LogType.MISSED), false, AppState(), NOW))
+    @Test fun rejectedSkipped() = assertNull(decidePopup(e(type = LogType.REJECTED), false, AppState(), NOW))
 
     @Test fun outgoingBlockedOtherSkipped() =
         listOf(LogType.OUTGOING, LogType.BLOCKED, LogType.OTHER).forEach { assertNull(decidePopup(e(type = it), false, AppState(), NOW)) }

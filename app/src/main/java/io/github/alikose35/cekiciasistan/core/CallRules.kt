@@ -23,16 +23,14 @@ fun mapCallLogType(type: Int): LogType = when (type) {
 
 /**
  * Bu arama için popup gösterilecek mi? Gösterilecekse bekleyen listeye eklenecek kaydı döner.
+ * Sadece cevaplanan (konuşulan) aramalar sorulur: cevapsız ve reddedilen aramalar Ali'nin kararıyla (2026-12-08)
+ * hiç tepki almaz, çünkü herkes çekici için aramaz.
  * [isContact] null ise rehber okunamamıştır; arkadaşlara popup çıkmaması için kişi sayılır.
  */
 fun decidePopup(entry: CallLogEntry, isContact: Boolean?, state: AppState, nowMs: Long): PendingCall? {
     if (!state.popupEnabled) return null
-    val kind = when (entry.type) {
-        LogType.INCOMING -> CallKind.ANSWERED
-        LogType.MISSED -> CallKind.MISSED
-        LogType.REJECTED -> CallKind.REJECTED
-        else -> return null
-    }
+    if (entry.type != LogType.INCOMING) return null
+    val kind = CallKind.ANSWERED
     if (!entry.numberAllowed) return null
     val number = PhoneNumbers.normalize(entry.rawNumber) ?: return null
     if (!PhoneNumbers.isTurkishMobile(number)) return null
