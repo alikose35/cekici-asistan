@@ -32,6 +32,12 @@ val DEFAULT_TEMPLATES: List<MessageTemplate> = listOf(
 )
 
 /**
+ * Bildirimdeki şablon tuşunun şablonu. Tuş eski kalmış olabilir (şablon sonradan silindi):
+ * o zaman null döner ve başka bir şablonun mesajı gönderilmez.
+ */
+fun directSendTemplate(templates: List<MessageTemplate>, id: String): MessageTemplate? = templates.firstOrNull { it.id == id }
+
+/**
  * Uygulamanın telefonda saklanan tüm durumu. Yeni alan eklenirse mutlaka varsayılan değer verilmeli:
  * eski sürümden güncellenen telefonlarda ayarlar böylece korunur.
  */

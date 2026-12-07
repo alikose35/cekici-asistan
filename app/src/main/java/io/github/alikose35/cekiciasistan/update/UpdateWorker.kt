@@ -18,6 +18,7 @@ import androidx.work.WorkerParameters
 import io.github.alikose35.cekiciasistan.BuildConfig
 import io.github.alikose35.cekiciasistan.R
 import io.github.alikose35.cekiciasistan.notify.Channels
+import io.github.alikose35.cekiciasistan.notify.RequestCodes
 import io.github.alikose35.cekiciasistan.ui.MainActivity
 import java.util.concurrent.TimeUnit
 
@@ -46,7 +47,7 @@ class UpdateWorker(context: Context, params: WorkerParameters) : CoroutineWorker
         fun notify(context: Context, info: ReleaseInfo) {
             if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
             val open = PendingIntent.getActivity(
-                context, 0,
+                context, RequestCodes.UPDATE_OPEN_APP,
                 Intent(context, MainActivity::class.java).putExtra(EXTRA_START_UPDATE, true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )

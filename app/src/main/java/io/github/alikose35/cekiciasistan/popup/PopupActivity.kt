@@ -3,6 +3,7 @@ package io.github.alikose35.cekiciasistan.popup
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
@@ -39,6 +40,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
+import io.github.alikose35.cekiciasistan.LOG_TAG
 import io.github.alikose35.cekiciasistan.appScope
 import io.github.alikose35.cekiciasistan.core.AppState
 import io.github.alikose35.cekiciasistan.core.CallKind
@@ -47,27 +50,35 @@ import io.github.alikose35.cekiciasistan.core.PENDING_TTL_MS
 import io.github.alikose35.cekiciasistan.core.PendingCall
 import io.github.alikose35.cekiciasistan.core.PhoneNumbers
 import io.github.alikose35.cekiciasistan.core.clearPending
+import io.github.alikose35.cekiciasistan.core.directSendTemplate
 import io.github.alikose35.cekiciasistan.core.ignoreNumber
 import io.github.alikose35.cekiciasistan.core.markMessaged
 import io.github.alikose35.cekiciasistan.core.removePending
 import io.github.alikose35.cekiciasistan.data.appStore
 import io.github.alikose35.cekiciasistan.data.edit
+import io.github.alikose35.cekiciasistan.data.uiState
 import io.github.alikose35.cekiciasistan.ui.theme.CekiciTheme
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
+import java.io.IOException
 
 /** Arama sonrası popup. Dışına dokununca veya geri tuşuyla kapanır; bekleyenler listede kalır. */
 class PopupActivity : ComponentActivity() {
     private var demo by mutableStateOf(false)
+    private var contentShown = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (handleDirectSend(intent)) return
+        if (isDirectSend(intent)) directSend(intent) else showPopup(intent)
+    }
+
+    private fun showPopup(intent: Intent) {
         demo = intent.getBooleanExtra(EXTRA_DEMO, false)
+        if (contentShown) return
+        contentShown = true
         setContent {
             CekiciTheme {
-                val state by appStore.data.collectAsStateWithLifecycle(initialValue = null)
+                val state by appStore.uiState().collectAsStateWithLifecycle(initialValue = null)
                 Box(
                     Modifier
                         .fillMaxSize()
@@ -85,25 +96,39 @@ class PopupActivity : ComponentActivity() {
         super.onResume()
         // Popup ekranda: bekleyen numaralar duyurulmuş sayılır, PopupLauncher'ın gecikmeli kontrolü ses çıkarmaz.
         val ctx = applicationContext
-        appScope.launch { PendingNotifier.markSeen(ctx.appStore.data.first().pending.map { it.number }.toSet()) }
+        appScope.launch { PendingNotifier.markSeen(ctx, ctx.appStore.data.first().pending.map { it.number }.toSet()) }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        if (handleDirectSend(intent)) return
-        demo = intent.getBooleanExtra(EXTRA_DEMO, false)
+        if (isDirectSend(intent)) directSend(intent) else showPopup(intent)
     }
 
-    /** Bildirimdeki şablon eylemi: arayüz göstermeden WhatsApp'ı açar. */
-    private fun handleDirectSend(intent: Intent): Boolean {
-        val number = intent.getStringExtra(EXTRA_NUMBER) ?: return false
-        val templateId = intent.getStringExtra(EXTRA_TEMPLATE_ID) ?: return false
-        val state = runBlocking { appStore.data.first() }
-        val template = state.templates.firstOrNull { it.id == templateId } ?: state.templates.first()
-        send(state, PendingCall(number, CallKind.MISSED, 0), template, ignore = false, demo = false)
-        finish()
-        return true
+    private fun isDirectSend(intent: Intent) = intent.hasExtra(EXTRA_NUMBER) && intent.hasExtra(EXTRA_TEMPLATE_ID)
+
+    /**
+     * Bildirimdeki şablon tuşu: arayüz göstermeden WhatsApp'ı açar. Tuş eski kalmışsa (şablon sonradan
+     * silindi) başka şablonun mesajını göndermek yerine popup'ı açar, Ali şablonu kendisi seçer.
+     */
+    private fun directSend(intent: Intent) {
+        val number = intent.getStringExtra(EXTRA_NUMBER) ?: return finish()
+        val templateId = intent.getStringExtra(EXTRA_TEMPLATE_ID) ?: return finish()
+        lifecycleScope.launch {
+            val state = try {
+                appStore.data.first()
+            } catch (e: IOException) {
+                Log.e(LOG_TAG, "ayarlar okunamadı", e)
+                return@launch finish()
+            }
+            val template = directSendTemplate(state.templates, templateId)
+            if (template == null) {
+                showPopup(intent)
+                return@launch
+            }
+            send(state, PendingCall(number, CallKind.MISSED, 0), template, ignore = false, demo = false)
+            finish()
+        }
     }
 
     private fun send(state: AppState, call: PendingCall, template: MessageTemplate, ignore: Boolean, demo: Boolean) {

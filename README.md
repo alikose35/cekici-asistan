@@ -19,7 +19,7 @@ Motosiklet taşıma işi için küçük bir Android uygulaması. Rehberde kayıt
    - İzin gri/kilitli görünüyorsa: Ayarlar → Uygulamalar → Çekici Asistan → sağ üstteki **⋮** → **Kısıtlı ayarlara izin ver**, sonra izni açın.
    - **Diğer uygulamaların üzerinde gösterme**: Çekici Asistan'ı açık konuma getirin.
    - **Pil kısıtlaması kapalı**: İzin ver.
-5. Samsung pil ayarı (önemli): **Ayarlar → Pil → Arka plan kullanım sınırları → Hiç uyumayan uygulamalar → + → Çekici Asistan**. Yapılmazsa telefon uygulamayı uyutabilir.
+5. Samsung pil ayarı (önemli): **Ayarlar → Pil → Arka plan kullanım sınırları → Hiç uyumayan uygulamalar → + → Çekici Asistan**. Yapılmazsa telefon uygulamayı uyutabilir. Ana ekrandaki durum kartı servisin kaç saattir kesintisiz çalıştığını yazar; telefonu yeniden başlatmadığınız halde bu süre hep kısaysa Samsung uygulamayı uyutuyor demektir.
 6. Durum kartında **Çalışıyor ✅** yazınca hazırsınız. **Popup'ı dene** tuşuyla görünüşü deneyebilirsiniz.
 
 ## Güncelleme

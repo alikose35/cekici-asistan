@@ -56,9 +56,7 @@ import io.github.alikose35.cekiciasistan.call.ServiceStatus
 import io.github.alikose35.cekiciasistan.core.AppState
 import io.github.alikose35.cekiciasistan.core.Versions
 import io.github.alikose35.cekiciasistan.core.WhatsApp
-import io.github.alikose35.cekiciasistan.update.ReleaseInfo
-import io.github.alikose35.cekiciasistan.update.UpdateChecker
-import io.github.alikose35.cekiciasistan.update.UpdateInstaller
+import io.github.alikose35.cekiciasistan.update.UpdateManager
 
 private data class Help(val text: String, val showSettings: Boolean)
 
@@ -84,8 +82,6 @@ fun HomeScreen(
     onEdit: ((AppState) -> AppState) -> Unit,
     onOpenTemplates: () -> Unit,
     onOpenIgnored: () -> Unit,
-    startUpdate: Boolean = false,
-    onStartUpdateConsumed: () -> Unit = {},
 ) {
     val context = LocalContext.current
     var tick by remember { mutableIntStateOf(0) }
@@ -94,6 +90,8 @@ fun HomeScreen(
         onPauseOrDispose { }
     }
     val serviceRunning by ServiceStatus.running.collectAsStateWithLifecycle()
+    val serviceStartedAt by ServiceStatus.startedAt.collectAsStateWithLifecycle()
+    val now = remember(tick, serviceStartedAt) { System.currentTimeMillis() }
     val checks = remember(state, tick, serviceRunning) { SetupChecks.evaluate(context, state) }
     val installedWa = remember(tick) { SetupChecks.installedWhatsApps(context) }
     var help by remember { mutableStateOf<Help?>(null) }
@@ -103,32 +101,11 @@ fun HomeScreen(
         if (result.values.any { !it }) help = Help(RESTRICTED_HELP, showSettings = true)
     }
     val scope = rememberCoroutineScope()
-    var update by remember { mutableStateOf<ReleaseInfo?>(null) }
-    var downloading by remember { mutableStateOf(false) }
+    val update by UpdateManager.available.collectAsStateWithLifecycle()
+    val downloading by UpdateManager.downloading.collectAsStateWithLifecycle()
 
-    fun startDownload(info: ReleaseInfo) {
-        if (downloading) return
-        downloading = true
-        scope.launch {
-            val apk = UpdateInstaller.download(context, info.apkUrl)
-            downloading = false
-            if (apk == null) {
-                Toast.makeText(context, "İndirilemedi, internet bağlantısını kontrol edin", Toast.LENGTH_LONG).show()
-            } else {
-                UpdateInstaller.install(context, apk)
-            }
-        }
-    }
-
-    // Açılışta (ve güncelleme bildirimiyle açıldıysa) GitHub'daki son sürüme bak.
-    LaunchedEffect(startUpdate) {
-        val info = UpdateChecker.checkForUpdate(BuildConfig.VERSION_NAME)
-        update = info
-        if (startUpdate) {
-            onStartUpdateConsumed()
-            if (info != null) startDownload(info)
-        }
-    }
+    // Açılışta GitHub'daki son sürüme bak (saatte en fazla bir kez).
+    LaunchedEffect(Unit) { UpdateManager.checkInBackground() }
 
     val packageUri = Uri.parse("package:${context.packageName}")
     fun open(action: String) = context.startActivity(Intent(action, packageUri))
@@ -156,14 +133,14 @@ fun HomeScreen(
             Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer)) {
                 Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("Yeni sürüm var (${info.tag})", Modifier.weight(1f))
-                    Button(onClick = { startDownload(info) }, enabled = !downloading) {
+                    Button(onClick = { UpdateManager.startDownload(context, info) }, enabled = !downloading) {
                         Text(if (downloading) "İndiriliyor…" else "Güncelle")
                     }
                 }
             }
         }
 
-        StatusCard(checks, state, onFix = ::fix)
+        StatusCard(checks, state, serviceStartedAt, now, onFix = ::fix)
 
         Card(Modifier.fillMaxWidth()) {
             Text(
@@ -208,10 +185,10 @@ fun HomeScreen(
             Text("Sürüm ${BuildConfig.VERSION_NAME}", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
             TextButton(onClick = {
                 scope.launch {
-                    val latest = UpdateChecker.fetchLatest()
+                    val latest = UpdateManager.check(force = true)
                     when {
                         latest == null -> Toast.makeText(context, "Kontrol edilemedi, internet bağlantısını kontrol edin", Toast.LENGTH_LONG).show()
-                        Versions.isNewer(latest.tag, BuildConfig.VERSION_NAME) -> update = latest
+                        Versions.isNewer(latest.tag, BuildConfig.VERSION_NAME) -> Unit // üstte "Yeni sürüm var" kartı çıkar
                         else -> Toast.makeText(context, "Güncelsin (v${BuildConfig.VERSION_NAME})", Toast.LENGTH_SHORT).show()
                     }
                 }
@@ -259,7 +236,7 @@ private fun DebugTools(onEdit: ((AppState) -> AppState) -> Unit) {
 }
 
 @Composable
-private fun StatusCard(checks: List<SetupCheck>, state: AppState, onFix: (CheckId) -> Unit) {
+private fun StatusCard(checks: List<SetupCheck>, state: AppState, serviceStartedAt: Long, now: Long, onFix: (CheckId) -> Unit) {
     val ok = SetupChecks.overallOk(checks)
     val colors = if (ok) {
         CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
@@ -269,6 +246,14 @@ private fun StatusCard(checks: List<SetupCheck>, state: AppState, onFix: (CheckI
     Card(Modifier.fillMaxWidth(), colors = colors) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(if (ok) "Çalışıyor ✅" else "Eksik ayarlar var", style = MaterialTheme.typography.titleMedium)
+            serviceUptimeText(serviceStartedAt, now)?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+            if (serviceRecentlyRestarted(serviceStartedAt, now)) {
+                Text(
+                    "Telefonu yeniden başlatmadıysanız ya da uygulamayı güncellemediyseniz, bu sürenin kısa olması " +
+                        "Samsung'un uygulamayı uyuttuğunu gösterir: aşağıdaki pil ayarını kontrol edin.",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
             checks.filter { !it.ok }.forEach { c ->
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {

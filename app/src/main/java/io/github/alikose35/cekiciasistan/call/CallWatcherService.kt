@@ -34,6 +34,7 @@ import io.github.alikose35.cekiciasistan.core.selectNewEntries
 import io.github.alikose35.cekiciasistan.data.appStore
 import io.github.alikose35.cekiciasistan.data.edit
 import io.github.alikose35.cekiciasistan.notify.Channels
+import io.github.alikose35.cekiciasistan.notify.RequestCodes
 import io.github.alikose35.cekiciasistan.popup.PopupLauncher
 import io.github.alikose35.cekiciasistan.ui.MainActivity
 import kotlinx.coroutines.Dispatchers
@@ -63,6 +64,7 @@ class CallWatcherService : Service() {
             return
         }
         ServiceStatus.running.value = true
+        ServiceStatus.startedAt.value = System.currentTimeMillis()
         Log.i(LOG_TAG, "servis başladı")
     }
 
@@ -80,13 +82,14 @@ class CallWatcherService : Service() {
         receiver?.let { unregisterReceiver(it) }
         scope.cancel()
         ServiceStatus.running.value = false
+        ServiceStatus.startedAt.value = 0
         Log.i(LOG_TAG, "servis durdu")
         super.onDestroy()
     }
 
     private fun goForeground(): Boolean {
         val open = PendingIntent.getActivity(
-            this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE,
+            this, RequestCodes.SERVICE_OPEN_APP, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE,
         )
         val notification = NotificationCompat.Builder(this, Channels.SERVICE)
             .setSmallIcon(R.drawable.ic_stat_notify)

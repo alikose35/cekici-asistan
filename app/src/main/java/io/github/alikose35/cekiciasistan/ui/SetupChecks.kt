@@ -27,6 +27,27 @@ fun checkWhy(id: CheckId): String = when (id) {
     CheckId.INSTALL_SOURCES -> "Yeni sürümü uygulamanın kendisinin kurabilmesi için. Sadece güncellemede gerekir."
 }
 
+private const val MINUTE_MS = 60_000L
+private const val HOUR_MS = 60 * MINUTE_MS
+
+/** Arka plan servisi ne zamandan beri durmadan çalışıyor; başlangıç bilinmiyorsa null. */
+fun serviceUptimeText(startedAtMs: Long, nowMs: Long): String? {
+    if (startedAtMs <= 0) return null
+    val minutes = (nowMs - startedAtMs) / MINUTE_MS
+    return when {
+        minutes < 1 -> "Arka plan servisi az önce başladı"
+        minutes < 60 -> "Arka plan servisi $minutes dakikadır kesintisiz çalışıyor"
+        minutes < 24 * 60 -> "Arka plan servisi ${minutes / 60} saattir kesintisiz çalışıyor"
+        else -> "Arka plan servisi ${minutes / (24 * 60)} gündür kesintisiz çalışıyor"
+    }
+}
+
+/**
+ * Servis bir saatten kısa süredir çalışıyor. Telefon yeniden başlatılmadıysa bu, servisin durmuş olduğunu
+ * (Samsung'un uygulamayı uyuttuğunu) ve uygulama açılınca yeniden başladığını gösterir.
+ */
+fun serviceRecentlyRestarted(startedAtMs: Long, nowMs: Long): Boolean = startedAtMs > 0 && nowMs - startedAtMs < HOUR_MS
+
 object SetupChecks {
     fun overallOk(checks: List<SetupCheck>): Boolean = checks.filter { it.blocking }.all { it.ok }
 
