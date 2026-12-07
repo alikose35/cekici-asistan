@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
@@ -26,6 +28,8 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -50,7 +54,11 @@ import kotlinx.coroutines.launch
 import io.github.alikose35.cekiciasistan.call.CallWatcherService
 import io.github.alikose35.cekiciasistan.call.ServiceStatus
 import io.github.alikose35.cekiciasistan.core.AppState
+import io.github.alikose35.cekiciasistan.core.Versions
 import io.github.alikose35.cekiciasistan.core.WhatsApp
+import io.github.alikose35.cekiciasistan.update.ReleaseInfo
+import io.github.alikose35.cekiciasistan.update.UpdateChecker
+import io.github.alikose35.cekiciasistan.update.UpdateInstaller
 
 private data class Help(val text: String, val showSettings: Boolean)
 
@@ -76,6 +84,8 @@ fun HomeScreen(
     onEdit: ((AppState) -> AppState) -> Unit,
     onOpenTemplates: () -> Unit,
     onOpenIgnored: () -> Unit,
+    startUpdate: Boolean = false,
+    onStartUpdateConsumed: () -> Unit = {},
 ) {
     val context = LocalContext.current
     var tick by remember { mutableIntStateOf(0) }
@@ -92,6 +102,34 @@ fun HomeScreen(
         tick++
         if (result.values.any { !it }) help = Help(RESTRICTED_HELP, showSettings = true)
     }
+    val scope = rememberCoroutineScope()
+    var update by remember { mutableStateOf<ReleaseInfo?>(null) }
+    var downloading by remember { mutableStateOf(false) }
+
+    fun startDownload(info: ReleaseInfo) {
+        if (downloading) return
+        downloading = true
+        scope.launch {
+            val apk = UpdateInstaller.download(context, info.apkUrl)
+            downloading = false
+            if (apk == null) {
+                Toast.makeText(context, "İndirilemedi, internet bağlantısını kontrol edin", Toast.LENGTH_LONG).show()
+            } else {
+                UpdateInstaller.install(context, apk)
+            }
+        }
+    }
+
+    // Açılışta (ve güncelleme bildirimiyle açıldıysa) GitHub'daki son sürüme bak.
+    LaunchedEffect(startUpdate) {
+        val info = UpdateChecker.checkForUpdate(BuildConfig.VERSION_NAME)
+        update = info
+        if (startUpdate) {
+            onStartUpdateConsumed()
+            if (info != null) startDownload(info)
+        }
+    }
+
     val packageUri = Uri.parse("package:${context.packageName}")
     fun open(action: String) = context.startActivity(Intent(action, packageUri))
 
@@ -113,6 +151,17 @@ fun HomeScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text("Çekici Asistan", style = MaterialTheme.typography.headlineSmall)
+
+        update?.let { info ->
+            Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer)) {
+                Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Yeni sürüm var (${info.tag})", Modifier.weight(1f))
+                    Button(onClick = { startDownload(info) }, enabled = !downloading) {
+                        Text(if (downloading) "İndiriliyor…" else "Güncelle")
+                    }
+                }
+            }
+        }
 
         StatusCard(checks, state, onFix = ::fix)
 
@@ -155,7 +204,19 @@ fun HomeScreen(
 
         if (BuildConfig.DEBUG) DebugTools(onEdit)
 
-        Text("Sürüm ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.bodySmall)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Sürüm ${BuildConfig.VERSION_NAME}", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+            TextButton(onClick = {
+                scope.launch {
+                    val latest = UpdateChecker.fetchLatest()
+                    when {
+                        latest == null -> Toast.makeText(context, "Kontrol edilemedi, internet bağlantısını kontrol edin", Toast.LENGTH_LONG).show()
+                        Versions.isNewer(latest.tag, BuildConfig.VERSION_NAME) -> update = latest
+                        else -> Toast.makeText(context, "Güncelsin (v${BuildConfig.VERSION_NAME})", Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }) { Text("Güncellemeleri kontrol et") }
+        }
     }
 
     help?.let { h ->

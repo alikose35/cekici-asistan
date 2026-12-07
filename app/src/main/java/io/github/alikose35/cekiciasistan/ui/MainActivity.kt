@@ -1,5 +1,6 @@
 package io.github.alikose35.cekiciasistan.ui
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -23,13 +24,24 @@ import io.github.alikose35.cekiciasistan.core.AppState
 import io.github.alikose35.cekiciasistan.data.appStore
 import io.github.alikose35.cekiciasistan.data.edit
 import io.github.alikose35.cekiciasistan.ui.theme.CekiciTheme
+import io.github.alikose35.cekiciasistan.update.EXTRA_START_UPDATE
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
+    /** Güncelleme bildirimine dokunularak açıldıysa true: indirme doğrudan başlar. */
+    private var startUpdate by mutableStateOf(false)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContent { CekiciTheme { AppRoot() } }
+        startUpdate = intent.getBooleanExtra(EXTRA_START_UPDATE, false)
+        setContent { CekiciTheme { AppRoot(startUpdate, onStartUpdateConsumed = { startUpdate = false }) } }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (intent.getBooleanExtra(EXTRA_START_UPDATE, false)) startUpdate = true
     }
 
     override fun onResume() {
@@ -42,7 +54,7 @@ class MainActivity : ComponentActivity() {
 private enum class Screen { HOME, TEMPLATES, IGNORED }
 
 @Composable
-private fun AppRoot() {
+private fun AppRoot(startUpdate: Boolean, onStartUpdateConsumed: () -> Unit) {
     val context = LocalContext.current
     val store = context.appStore
     val state by store.data.collectAsStateWithLifecycle(initialValue = null)
@@ -61,6 +73,8 @@ private fun AppRoot() {
                     onEdit = onEdit,
                     onOpenTemplates = { screen = Screen.TEMPLATES },
                     onOpenIgnored = { screen = Screen.IGNORED },
+                    startUpdate = startUpdate,
+                    onStartUpdateConsumed = onStartUpdateConsumed,
                 )
                 Screen.TEMPLATES -> TemplatesScreen(s, onEdit, onBack = { screen = Screen.HOME })
                 Screen.IGNORED -> IgnoredScreen(s, onEdit, onBack = { screen = Screen.HOME })

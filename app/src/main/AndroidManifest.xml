@@ -48,6 +48,10 @@
             android:name=".popup.DismissReceiver"
             android:exported="false" />
 
+        <receiver
+            android:name=".update.InstallResultReceiver"
+            android:exported="false" />
+
         <service
             android:name=".call.CallWatcherService"
             android:exported="false"

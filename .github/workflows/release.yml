@@ -1,0 +1,41 @@
+name: release
+
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: İmza anahtarı
+        run: echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > "$RUNNER_TEMP/release.jks"
+
+      - name: Test ve derleme
+        env:
+          CA_KEYSTORE_PATH: ${{ runner.temp }}/release.jks
+          CA_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          CA_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          CA_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: ./gradlew test assembleRelease -PappVersion=${GITHUB_REF_NAME#v} --console=plain
+
+      - name: GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/release/app-release.apk "cekici-asistan-$GITHUB_REF_NAME.apk"
+          gh release create "$GITHUB_REF_NAME" "cekici-asistan-$GITHUB_REF_NAME.apk" --title "$GITHUB_REF_NAME" --generate-notes
+
+      - name: Anahtarı sil
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.jks"
