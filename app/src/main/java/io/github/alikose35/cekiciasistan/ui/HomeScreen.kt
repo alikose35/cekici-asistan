@@ -1,0 +1,201 @@
+package io.github.alikose35.cekiciasistan.ui
+
+import android.Manifest
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.alikose35.cekiciasistan.BuildConfig
+import io.github.alikose35.cekiciasistan.call.ServiceStatus
+import io.github.alikose35.cekiciasistan.core.AppState
+import io.github.alikose35.cekiciasistan.core.WhatsApp
+
+private data class Help(val text: String, val showSettings: Boolean)
+
+private const val RESTRICTED_HELP =
+    "İzin verilmedi. Ayarlar'ı açın, İzinler bölümünden izni açın.\n\n" +
+        "İzin gri/kilitli görünüyorsa: Uygulama bilgisi ekranında sağ üstteki ⋮ menüsünden " +
+        "\"Kısıtlı ayarlara izin ver\"e dokunun, sonra izni açın."
+
+fun checkTitle(id: CheckId): String = when (id) {
+    CheckId.PHONE_PERMS -> "Arama kaydı izni"
+    CheckId.CONTACTS -> "Rehber izni"
+    CheckId.NOTIFICATIONS -> "Bildirim izni"
+    CheckId.OVERLAY -> "Diğer uygulamaların üzerinde gösterme"
+    CheckId.BATTERY -> "Pil kısıtlaması kapalı"
+    CheckId.WHATSAPP -> "WhatsApp"
+    CheckId.SERVICE -> "Arka plan servisi"
+    CheckId.INSTALL_SOURCES -> "Güncelleme kurma izni"
+}
+
+@Composable
+fun HomeScreen(
+    state: AppState,
+    onEdit: ((AppState) -> AppState) -> Unit,
+    onOpenTemplates: () -> Unit,
+    onOpenIgnored: () -> Unit,
+) {
+    val context = LocalContext.current
+    var tick by remember { mutableIntStateOf(0) }
+    LifecycleResumeEffect(Unit) {
+        tick++
+        onPauseOrDispose { }
+    }
+    val serviceRunning by ServiceStatus.running.collectAsStateWithLifecycle()
+    val checks = remember(state, tick, serviceRunning) { SetupChecks.evaluate(context, state) }
+    val installedWa = remember(tick) { SetupChecks.installedWhatsApps(context) }
+    var help by remember { mutableStateOf<Help?>(null) }
+
+    val permLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
+        tick++
+        if (result.values.any { !it }) help = Help(RESTRICTED_HELP, showSettings = true)
+    }
+    val packageUri = Uri.parse("package:${context.packageName}")
+    fun open(action: String) = context.startActivity(Intent(action, packageUri))
+
+    fun fix(id: CheckId) {
+        when (id) {
+            CheckId.PHONE_PERMS -> permLauncher.launch(arrayOf(Manifest.permission.READ_PHONE_STATE, Manifest.permission.READ_CALL_LOG))
+            CheckId.CONTACTS -> permLauncher.launch(arrayOf(Manifest.permission.READ_CONTACTS))
+            CheckId.NOTIFICATIONS -> permLauncher.launch(arrayOf(Manifest.permission.POST_NOTIFICATIONS))
+            CheckId.OVERLAY -> open(Settings.ACTION_MANAGE_OVERLAY_PERMISSION)
+            CheckId.BATTERY -> open(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
+            CheckId.INSTALL_SOURCES -> open(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES)
+            CheckId.WHATSAPP -> help = Help("WhatsApp veya WhatsApp Business kurulu değil. Play Store'dan kurun.", showSettings = false)
+            CheckId.SERVICE -> help = Help("Arka plan servisi çalışmıyor. Uygulamayı kapatıp yeniden açın.", showSettings = false)
+        }
+    }
+
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text("Çekici Asistan", style = MaterialTheme.typography.headlineSmall)
+
+        StatusCard(checks, state, onFix = ::fix)
+
+        Card(Modifier.fillMaxWidth()) {
+            Text(
+                "Samsung pil ayarı: Ayarlar → Pil → Arka plan kullanım sınırları → Hiç uyumayan uygulamalar → " +
+                    "+ → Çekici Asistan. Bu yapılmazsa telefon uygulamayı uyutabilir.",
+                Modifier.padding(12.dp),
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+
+        SwitchRow("Popup açık", state.popupEnabled) { v -> onEdit { it.copy(popupEnabled = v) } }
+        SwitchRow("Test modu (rehberdekilere de popup)", state.testMode) { v -> onEdit { it.copy(testMode = v) } }
+
+        NavRow("Mesaj şablonları (${state.templates.size})", onOpenTemplates)
+        NavRow("Bir daha sorma listesi (${state.ignored.size})", onOpenIgnored)
+
+        if (installedWa.size == 2) {
+            val selected = WhatsApp.choosePackage(installedWa, state.whatsappPackage)
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(12.dp)) {
+                    Text("Mesajlar hangi uygulamayla açılsın?", style = MaterialTheme.typography.titleSmall)
+                    listOf(WhatsApp.PKG_PERSONAL to "WhatsApp", WhatsApp.PKG_BUSINESS to "WhatsApp Business").forEach { (pkg, label) ->
+                        Row(
+                            Modifier.fillMaxWidth().clickable { onEdit { it.copy(whatsappPackage = pkg) } },
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            RadioButton(selected = selected == pkg, onClick = { onEdit { it.copy(whatsappPackage = pkg) } })
+                            Text(label)
+                        }
+                    }
+                }
+            }
+        }
+
+        Text("Sürüm ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.bodySmall)
+    }
+
+    help?.let { h ->
+        AlertDialog(
+            onDismissRequest = { help = null },
+            text = { Text(h.text) },
+            confirmButton = {
+                if (h.showSettings) {
+                    TextButton(onClick = { help = null; open(Settings.ACTION_APPLICATION_DETAILS_SETTINGS) }) { Text("Ayarları aç") }
+                }
+            },
+            dismissButton = { TextButton(onClick = { help = null }) { Text("Kapat") } },
+        )
+    }
+}
+
+@Composable
+private fun StatusCard(checks: List<SetupCheck>, state: AppState, onFix: (CheckId) -> Unit) {
+    val ok = SetupChecks.overallOk(checks)
+    val colors = if (ok) {
+        CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
+    } else {
+        CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)
+    }
+    Card(Modifier.fillMaxWidth(), colors = colors) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(if (ok) "Çalışıyor ✅" else "Eksik ayarlar var", style = MaterialTheme.typography.titleMedium)
+            checks.filter { !it.ok }.forEach { c ->
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        checkTitle(c.id) + if (c.blocking) "" else " (isteğe bağlı)",
+                        Modifier.weight(1f),
+                    )
+                    TextButton(onClick = { onFix(c.id) }) { Text("Düzelt") }
+                }
+            }
+            if (state.testMode) Text("⚠️ Test modu açık: rehberdeki numaralarda da popup çıkar.")
+            if (!state.popupEnabled) Text("⚠️ Popup kapalı.")
+        }
+    }
+}
+
+@Composable
+private fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, Modifier.weight(1f))
+        Switch(checked = checked, onCheckedChange = onChange)
+    }
+}
+
+@Composable
+private fun NavRow(label: String, onClick: () -> Unit) {
+    Card(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(label, Modifier.weight(1f))
+            Spacer(Modifier.padding(4.dp))
+            Text("›", style = MaterialTheme.typography.titleLarge)
+        }
+    }
+}
