@@ -1,7 +1,7 @@
 # Çekici Asistan — Tasarım Belgesi
 
 Tarih: 2026-12-07
-Durum: Onay bekliyor (gözden geçirme soruları cevaplandı)
+Durum: Onaylandı (2026-12-08)
 
 ## 1. Amaç ve neden
 
