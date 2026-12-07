@@ -19,6 +19,12 @@ object PhoneNumbers {
         return if (n.length < MIN_DIGITS) null else n
     }
 
+    /**
+     * Türkiye cep numarası mı (`905…`, 12 hane)? Popup sadece bunlarda çıkar: sabit hatlar, 0850/0800/0900 kurumsal
+     * numaralar ve yabancı numaralar Ali'nin kararıyla (2026-12-08) hiç tepki almaz.
+     */
+    fun isTurkishMobile(normalized: String): Boolean = normalized.length == 12 && normalized.startsWith("905")
+
     /** Ekranda gösterim: `0532 123 45 67` veya yabancı numaralar için `+49…`. */
     fun display(normalized: String): String =
         if (normalized.length == 12 && normalized.startsWith("90")) {

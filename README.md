@@ -3,6 +3,7 @@
 Motosiklet taşıma işi için küçük bir Android uygulaması. Rehberde kayıtlı olmayan bir numaradan gelen arama bitince ekrana bir popup çıkar. Tek tuşla WhatsApp o müşterinin sohbetinde, "konumunuzu atar mısınız" gibi bir mesaj hazır yazılmış halde açılır. Gönder tuşuna siz basarsınız.
 
 - Rehberdeki numaralarda (arkadaşlar, aile) popup çıkmaz.
+- Sadece cep numaralarında (05xx) çıkar. Sabit hatlar, 0850/0800/0900/444 gibi kurumsal numaralar ve yabancı numaralar hiç tepki almaz.
 - Telefon kilitliyken arama gelirse bildirimde bekler, kilidi açınca popup'ta listelenir.
 - Bir numaraya mesaj attıktan sonra 3 gün boyunca o numara için popup tekrar çıkmaz.
 - Mesaj metinleri uygulamanın içinden değiştirilebilir.

@@ -21,6 +21,13 @@ class CallRulesTest {
     @Test fun outgoingBlockedOtherSkipped() =
         listOf(LogType.OUTGOING, LogType.BLOCKED, LogType.OTHER).forEach { assertNull(decidePopup(e(type = it), false, AppState(), NOW)) }
 
+    @Test fun corporateLandlineAndForeignSkipped() =
+        listOf("0212 555 12 34", "0850 222 12 34", "0800 123 45 67", "+49 151 2345 6789", "+1 202 555 0100").forEach {
+            assertNull(it, decidePopup(e(number = it), false, AppState(), NOW))
+        }
+
+    @Test fun corporateSkippedEvenInTestMode() = assertNull(decidePopup(e(number = "08502221234"), true, AppState(testMode = true), NOW))
+
     @Test fun hiddenNumberSkipped() = assertNull(decidePopup(e(allowed = false), false, AppState(), NOW))
     @Test fun contactSkipped() = assertNull(decidePopup(e(), true, AppState(), NOW))
     @Test fun contactUnknownTreatedAsContact() = assertNull(decidePopup(e(), null, AppState(), NOW))

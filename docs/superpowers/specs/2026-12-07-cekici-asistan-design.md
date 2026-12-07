@@ -62,6 +62,7 @@ Popup çıkma koşulları (hepsi sağlanmalı):
 
 - Arama türü: gelen arama (cevaplanan), cevapsız arama veya Ali'nin reddettiği arama (yoldayken reddetmiş olabilir). Giden aramalarda ve Samsung'un spam filtresinin engellediği aramalarda çıkmaz.
 - Numara gizli/bilinmeyen değil.
+- Numara bir **Türkiye cep numarası** (05xx). Sabit hatlar (0212, 0312…), kurumsal numaralar (0850, 0800, 0900, 444…) ve yabancı numaralar hiç tepki almaz: ne popup ne bildirim. (Ali'nin kararı, 2026-12-08: bankalar, kargo ve çağrı merkezleri bu numaralardan arar; sabit hatlara WhatsApp'tan mesaj da genelde gitmez.)
 - Numara rehberde kayıtlı değil.
 - Numara "bir daha sorma" listesinde değil.
 - Son **3 gün** içinde o numara için popup'tan bir mesaj tuşuna basılmamış. (Müşteri iş sırasında tekrar tekrar ararsa popup her seferinde çıkmasın diye. 3 gün geçince yine çıkar. Bunun için uygulama her numara için sadece "son mesaj tuşuna basılma zamanı"nı tutar; bu bir müşteri kaydı değildir.)
@@ -131,7 +132,7 @@ Bir satırdan mesaj tuşuna basılınca WhatsApp açılır. Ali WhatsApp'tan ger
 
 - Mesaj, WhatsApp'ta o numaranın sohbetinde hazır yazılmış halde açılır. Ali **Gönder**'e basar.
 - Telefonda hem WhatsApp hem WhatsApp Business kurulu olabilir. Uygulama hangilerinin kurulu olduğunu algılar. İkisi de kuruluysa ayarlardan hangisinin kullanılacağı seçilir.
-- Türkiye numaraları WhatsApp'ın beklediği uluslararası biçime çevrilir: `0532…` → `90532…`, `+90532…` → `90532…`. Yabancı numaralar `+` ve ülke koduyla gelirse olduğu gibi (sadece rakamlar) kullanılır.
+- Türkiye numaraları WhatsApp'ın beklediği uluslararası biçime çevrilir: `0532…` → `90532…`, `+90532…` → `90532…`. Yabancı numaralar `+` ve ülke koduyla gelirse olduğu gibi (sadece rakamlar) kullanılır (popup kuralı gereği şu an yabancı numaralarda popup çıkmaz, bkz. 6.1).
 
 ### 6.5 Varsayılan mesaj şablonları
 

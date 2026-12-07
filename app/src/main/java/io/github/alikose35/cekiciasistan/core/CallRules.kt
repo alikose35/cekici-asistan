@@ -35,6 +35,7 @@ fun decidePopup(entry: CallLogEntry, isContact: Boolean?, state: AppState, nowMs
     }
     if (!entry.numberAllowed) return null
     val number = PhoneNumbers.normalize(entry.rawNumber) ?: return null
+    if (!PhoneNumbers.isTurkishMobile(number)) return null
     if (nowMs - entry.timeMs > PENDING_TTL_MS) return null
     if (isContact != false && !state.testMode) return null
     if (number in state.ignored) return null
