@@ -67,6 +67,8 @@ class CallWatcherService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        // Bildirim izni servis başladıktan sonra verildiyse "çalışıyor" bildirimi ancak yeniden gönderilince görünür.
+        goForeground()
         registerListeners()
         scope.launch { processCallLog() }
         return START_STICKY
